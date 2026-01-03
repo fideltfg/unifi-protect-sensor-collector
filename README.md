@@ -5,9 +5,13 @@ PHP-based cron job for collecting environmental sensor data from UniFi Protect U
 ## Features
 
 - Collects temperature, humidity, and light level data from UniFi Protect sensors
-- **Monitors alarm status and thresholds** (temperature, humidity, light)
-- **Detects triggered alarms** including tamper detection
-- **Logs alarm events** with detailed status information
+- **Monitors alarm status** with real-time threshold detection (high/low/normal)
+- **Battery status monitoring** with low battery alerts
+- **Motion detection** tracking with timestamps
+- **Door/Window open status** monitoring
+- **Leak detection** (internal and external)
+- **Tamper detection** with timestamp logging
+- **Comprehensive alarm logging** with detailed event information
 - Automated data collection via cron job
 - Optional SSH upload to remote servers
 - Logs data locally in JSON and CSV format
@@ -72,27 +76,54 @@ Collected sensor data is stored in the `data/` directory as JSON and CSV files.
 ### Data Fields
 
 Each sensor reading includes:
-- Basic info: sensor ID, name, model, type
-- Environmental data: temperature (°C/°F), humidity (%), light (lux)
-- Connection status: connected, adopted, last seen
-- **Alarm status:**
-  - Overall alarm status (active/inactive)
-  - Temperature alarm: enabled, thresholds (min/max), triggered status
-  - Humidity alarm: enabled, thresholds (min/max), triggered status
-  - Light alarm: enabled, thresholds (min/max), triggered status
-  - Tamper detection: whether device has been tampered with
+
+**Basic Information:**
+- Sensor ID, name, model, MAC address
+- Connection state (CONNECTED, DISCONNECTED, etc.)
+- Mount type and model key
+- Last seen timestamp
+
+**Environmental Data:**
+- Temperature (°C/°F) with status (high/low/normal)
+- Humidity (%) with status (high/low/normal)
+- Light level (lux) with status (high/low/normal)
+
+**Battery Status:**
+- Battery percentage
+- Low battery indicator
+
+**Alarm Status:**
+- Overall alarm enabled/disabled
+- Alarm triggered timestamp
+- Temperature/humidity/light thresholds (low/high)
+- Threshold margins for each sensor type
+
+**Event Detection:**
+- Motion detection with timestamp
+- Door/window open status with timestamp
+- Tamper detection with timestamp
+- Internal leak detection with timestamp
+- External leak detection with timestamp
 
 ### Example Output
 
 ```json
 {
   "name": "Base Area Sensor",
+  "state": "CONNECTED",
+  "battery_percentage": 85,
+  "battery_low": false,
   "temperature_celsius": 22.5,
+  "temperature_status": "normal",
   "humidity_percent": 45,
+  "humidity_status": "normal",
   "light_lux": 150,
-  "alarm_active": true,
-  "alarm_temperature_triggered": true,
-  "alarm_temperature_status": "above_maximum"
+  "light_status": "high",
+  "has_active_alarm": true,
+  "motion_detected": true,
+  "motion_detected_at": "2026-01-03 15:45:30",
+  "tampering_detected": false,
+  "leak_detected": false
 }
 ```
 
