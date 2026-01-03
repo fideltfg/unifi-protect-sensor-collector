@@ -1,0 +1,14 @@
+# Environment configuration
+.env
+
+# Data files
+data/
+*.log
+
+# Temporary files
+*.tmp
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
