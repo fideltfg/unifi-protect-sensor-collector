@@ -1,13 +1,16 @@
 # UniFi Protect Sensor Data Collector
 
-A PHP-based tool for collecting environmental sensor data from UniFi Protect USL-Environmental devices via your local (proxy) api.
+PHP-based cron job for collecting environmental sensor data from UniFi Protect USL-Environmental devices via your local (proxy) api.
 
 ## Features
 
 - Collects temperature, humidity, and light level data from UniFi Protect sensors
+- **Monitors alarm status and thresholds** (temperature, humidity, light)
+- **Detects triggered alarms** including tamper detection
+- **Logs alarm events** with detailed status information
 - Automated data collection via cron job
 - Optional SSH upload to remote servers
-- Logs data locally in JSON format
+- Logs data locally in JSON and CSV format
 - Connection testing utilities
 
 ## Requirements
@@ -64,7 +67,34 @@ A PHP-based tool for collecting environmental sensor data from UniFi Protect USL
 
 ## Data Storage
 
-Collected sensor data is stored in the `data/` directory as JSON asnd CSV files.
+Collected sensor data is stored in the `data/` directory as JSON and CSV files.
+
+### Data Fields
+
+Each sensor reading includes:
+- Basic info: sensor ID, name, model, type
+- Environmental data: temperature (°C/°F), humidity (%), light (lux)
+- Connection status: connected, adopted, last seen
+- **Alarm status:**
+  - Overall alarm status (active/inactive)
+  - Temperature alarm: enabled, thresholds (min/max), triggered status
+  - Humidity alarm: enabled, thresholds (min/max), triggered status
+  - Light alarm: enabled, thresholds (min/max), triggered status
+  - Tamper detection: whether device has been tampered with
+
+### Example Output
+
+```json
+{
+  "name": "Base Area Sensor",
+  "temperature_celsius": 22.5,
+  "humidity_percent": 45,
+  "light_lux": 150,
+  "alarm_active": true,
+  "alarm_temperature_triggered": true,
+  "alarm_temperature_status": "above_maximum"
+}
+```
 
 ## SSH Upload (Optional)
 

@@ -4,13 +4,20 @@
  * UniFi Protect Environmental Sensor Data Collection Script
  * 
  * This script connects to the UniFi Protect API and collects environmental
- * sensor data (temperature, humidity, light levels) from USL-Environmental devices.
+ * sensor data (temperature, humidity, light levels) and alarm status from 
+ * USL-Environmental devices.
+ * 
+ * Features:
+ * - Collects temperature, humidity, and light level readings
+ * - Monitors alarm status and thresholds for all sensors
+ * - Detects triggered alarms (temperature, humidity, light, tamper)
+ * - Logs alarm events and status changes
  * 
  * Usage:
  *   php collect_sensor_data.php
  *   
  * @author  GitHub Copilot
- * @date    2026-01-02
+ * @date    2026-01-03
  */
 
 /**
@@ -309,16 +316,136 @@ function processSensorData($bootstrapData) {
             $sensorData['light_lux'] = $stats['light']['value'];
         }
         
+        // Extract alarm status and settings
+        $alarmSettings = $sensor['alarmSettings'] ?? [];
+        $sensorData['alarm_enabled'] = $alarmSettings['isEnabled'] ?? false;
+        
+        // Temperature alarm thresholds and status
+        if (isset($alarmSettings['temperature'])) {
+            $tempAlarm = $alarmSettings['temperature'];
+            $sensorData['alarm_temperature_enabled'] = $tempAlarm['isEnabled'] ?? false;
+            $sensorData['alarm_temperature_min'] = $tempAlarm['minThreshold'] ?? null;
+            $sensorData['alarm_temperature_max'] = $tempAlarm['maxThreshold'] ?? null;
+            
+            // Check if current temperature is outside threshold
+            if (isset($sensorData['temperature_celsius']) && $sensorData['alarm_temperature_enabled']) {
+                $temp = $sensorData['temperature_celsius'];
+                $minThreshold = $sensorData['alarm_temperature_min'];
+                $maxThreshold = $sensorData['alarm_temperature_max'];
+                
+                $sensorData['alarm_temperature_triggered'] = false;
+                if ($minThreshold !== null && $temp < $minThreshold) {
+                    $sensorData['alarm_temperature_triggered'] = true;
+                    $sensorData['alarm_temperature_status'] = 'below_minimum';
+                } elseif ($maxThreshold !== null && $temp > $maxThreshold) {
+                    $sensorData['alarm_temperature_triggered'] = true;
+                    $sensorData['alarm_temperature_status'] = 'above_maximum';
+                } else {
+                    $sensorData['alarm_temperature_status'] = 'normal';
+                }
+            }
+        }
+        
+        // Humidity alarm thresholds and status
+        if (isset($alarmSettings['humidity'])) {
+            $humidityAlarm = $alarmSettings['humidity'];
+            $sensorData['alarm_humidity_enabled'] = $humidityAlarm['isEnabled'] ?? false;
+            $sensorData['alarm_humidity_min'] = $humidityAlarm['minThreshold'] ?? null;
+            $sensorData['alarm_humidity_max'] = $humidityAlarm['maxThreshold'] ?? null;
+            
+            // Check if current humidity is outside threshold
+            if (isset($sensorData['humidity_percent']) && $sensorData['alarm_humidity_enabled']) {
+                $humidity = $sensorData['humidity_percent'];
+                $minThreshold = $sensorData['alarm_humidity_min'];
+                $maxThreshold = $sensorData['alarm_humidity_max'];
+                
+                $sensorData['alarm_humidity_triggered'] = false;
+                if ($minThreshold !== null && $humidity < $minThreshold) {
+                    $sensorData['alarm_humidity_triggered'] = true;
+                    $sensorData['alarm_humidity_status'] = 'below_minimum';
+                } elseif ($maxThreshold !== null && $humidity > $maxThreshold) {
+                    $sensorData['alarm_humidity_triggered'] = true;
+                    $sensorData['alarm_humidity_status'] = 'above_maximum';
+                } else {
+                    $sensorData['alarm_humidity_status'] = 'normal';
+                }
+            }
+        }
+        
+        // Light alarm thresholds and status
+        if (isset($alarmSettings['light'])) {
+            $lightAlarm = $alarmSettings['light'];
+            $sensorData['alarm_light_enabled'] = $lightAlarm['isEnabled'] ?? false;
+            $sensorData['alarm_light_min'] = $lightAlarm['minThreshold'] ?? null;
+            $sensorData['alarm_light_max'] = $lightAlarm['maxThreshold'] ?? null;
+            
+            // Check if current light is outside threshold
+            if (isset($sensorData['light_lux']) && $sensorData['alarm_light_enabled']) {
+                $light = $sensorData['light_lux'];
+                $minThreshold = $sensorData['alarm_light_min'];
+                $maxThreshold = $sensorData['alarm_light_max'];
+                
+                $sensorData['alarm_light_triggered'] = false;
+                if ($minThreshold !== null && $light < $minThreshold) {
+                    $sensorData['alarm_light_triggered'] = true;
+                    $sensorData['alarm_light_status'] = 'below_minimum';
+                } elseif ($maxThreshold !== null && $light > $maxThreshold) {
+                    $sensorData['alarm_light_triggered'] = true;
+                    $sensorData['alarm_light_status'] = 'above_maximum';
+                } else {
+                    $sensorData['alarm_light_status'] = 'normal';
+                }
+            }
+        }
+        
+        // Motion detection alarm
+        if (isset($alarmSettings['motion'])) {
+            $motionAlarm = $alarmSettings['motion'];
+            $sensorData['alarm_motion_enabled'] = $motionAlarm['isEnabled'] ?? false;
+        }
+        
+        // Tamper detection alarm
+        if (isset($sensor['isTampered'])) {
+            $sensorData['alarm_tampered'] = $sensor['isTampered'];
+        }
+        
+        // Overall alarm status - true if any alarm is triggered
+        $sensorData['alarm_active'] = (
+            ($sensorData['alarm_temperature_triggered'] ?? false) ||
+            ($sensorData['alarm_humidity_triggered'] ?? false) ||
+            ($sensorData['alarm_light_triggered'] ?? false) ||
+            ($sensorData['alarm_tampered'] ?? false)
+        );
+        
         $processedSensors[] = $sensorData;
         
+        // Enhanced logging with alarm status
+        $alarmStatus = $sensorData['alarm_active'] ? '⚠️ ALARM' : '✓';
         logMessage(sprintf(
-            "Sensor: %s | Temp: %.1f°C | Humidity: %.1f%% | Light: %d lux | Connected: %s",
+            "Sensor: %s | Temp: %.1f°C | Humidity: %.1f%% | Light: %d lux | Connected: %s | Status: %s",
             $sensorData['name'],
             $sensorData['temperature_celsius'] ?? 0,
             $sensorData['humidity_percent'] ?? 0,
             $sensorData['light_lux'] ?? 0,
-            $sensorData['connected'] ? 'Yes' : 'No'
+            $sensorData['connected'] ? 'Yes' : 'No',
+            $alarmStatus
         ));
+        
+        // Log specific alarm details if any are triggered
+        if ($sensorData['alarm_active']) {
+            if ($sensorData['alarm_temperature_triggered'] ?? false) {
+                logMessage("  └─ Temperature alarm: {$sensorData['alarm_temperature_status']}", 'WARNING');
+            }
+            if ($sensorData['alarm_humidity_triggered'] ?? false) {
+                logMessage("  └─ Humidity alarm: {$sensorData['alarm_humidity_status']}", 'WARNING');
+            }
+            if ($sensorData['alarm_light_triggered'] ?? false) {
+                logMessage("  └─ Light alarm: {$sensorData['alarm_light_status']}", 'WARNING');
+            }
+            if ($sensorData['alarm_tampered'] ?? false) {
+                logMessage("  └─ Tamper alarm: Device has been tampered with!", 'WARNING');
+            }
+        }
     }
     
     return $processedSensors;
@@ -380,7 +507,16 @@ function saveSensorDataToCsv($sensors) {
             'temperature_celsius',
             'temperature_fahrenheit',
             'humidity_percent',
-            'light_lux'
+            'light_lux',
+            'alarm_active',
+            'alarm_enabled',
+            'alarm_temperature_enabled',
+            'alarm_temperature_status',
+            'alarm_humidity_enabled',
+            'alarm_humidity_status',
+            'alarm_light_enabled',
+            'alarm_light_status',
+            'alarm_tampered'
         ]);
     }
     
@@ -393,7 +529,16 @@ function saveSensorDataToCsv($sensors) {
             $sensor['temperature_celsius'] ?? '',
             $sensor['temperature_fahrenheit'] ?? '',
             $sensor['humidity_percent'] ?? '',
-            $sensor['light_lux'] ?? ''
+            $sensor['light_lux'] ?? '',
+            $sensor['alarm_active'] ?? false,
+            $sensor['alarm_enabled'] ?? false,
+            $sensor['alarm_temperature_enabled'] ?? false,
+            $sensor['alarm_temperature_status'] ?? '',
+            $sensor['alarm_humidity_enabled'] ?? false,
+            $sensor['alarm_humidity_status'] ?? '',
+            $sensor['alarm_light_enabled'] ?? false,
+            $sensor['alarm_light_status'] ?? '',
+            $sensor['alarm_tampered'] ?? false
         ]);
     }
     
