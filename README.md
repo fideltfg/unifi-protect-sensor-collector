@@ -1,6 +1,6 @@
 # UniFi Protect Sensor Data Collector
 
-PHP-based cron job for collecting environmental sensor data from UniFi Protect USL-Environmental devices via your local (proxy) api.
+PHP-based cron job for collecting environmental sensor data from UniFi Protect Sensor devices via your local (proxy) api.
 
 ## Features
 
@@ -12,9 +12,9 @@ PHP-based cron job for collecting environmental sensor data from UniFi Protect U
 - **Leak detection** (internal and external)
 - **Tamper detection** with timestamp logging
 - **Comprehensive alarm logging** with detailed event information
-- Automated data collection via cron job
-- Optional SSH upload to remote servers
-- Logs data locally in JSON and CSV format
+- **Automated data collection** via cron job
+- **Optional SSH upload** to remote servers
+- **Logs data** locally in JSON and CSV format
 - Connection testing utilities
 
 ## Requirements
@@ -108,23 +108,55 @@ Each sensor reading includes:
 ### Example Output
 
 ```json
-{
-  "name": "Base Area Sensor",
-  "state": "CONNECTED",
-  "battery_percentage": 85,
-  "battery_low": false,
-  "temperature_celsius": 22.5,
-  "temperature_status": "normal",
-  "humidity_percent": 45,
-  "humidity_status": "normal",
-  "light_lux": 150,
-  "light_status": "high",
-  "has_active_alarm": true,
-  "motion_detected": true,
-  "motion_detected_at": "2026-01-03 15:45:30",
-  "tampering_detected": false,
-  "leak_detected": false
-}
+[
+    {
+        "id": "69567f4502dcf303e439d304",
+        "name": "Basement Sensor",
+        "model": "Unknown Model",
+        "modelKey": "sensor",
+        "type": "USL-Environmental-US",
+        "state": "CONNECTED",
+        "connected": true,
+        "adopted": true,
+        "timestamp": "2026-01-03 16:05:02",
+        "last_seen": "2026-01-03 16:04:09",
+        "mac": "8CEDE1B2F900",
+        "mount_type": "none",
+        "battery_percentage": 100,
+        "battery_low": false,
+        "temperature_celsius": -0.4,
+        "temperature_fahrenheit": 31.28,
+        "temperature_status": "safe",
+        "humidity_percent": 71,
+        "humidity_status": "neutral",
+        "light_lux": 881,
+        "light_status": "neutral",
+        "alarm_temperature_enabled": true,
+        "alarm_temperature_low": -20,
+        "alarm_temperature_high": 40,
+        "alarm_temperature_margin": 0.1,
+        "alarm_humidity_enabled": true,
+        "alarm_humidity_low": null,
+        "alarm_humidity_high": null,
+        "alarm_humidity_margin": 1,
+        "alarm_light_enabled": true,
+        "alarm_light_low": null,
+        "alarm_light_high": null,
+        "alarm_light_margin": 10,
+        "alarm_motion_enabled": false,
+        "alarm_motion_sensitivity": 100,
+        "motion_detected": false,
+        "is_opened": null,
+        "alarm_leak_internal_enabled": true,
+        "alarm_leak_external_enabled": true,
+        "leak_detected": false,
+        "external_leak_detected": false,
+        "tampering_detected": false,
+        "alarm_enabled": false,
+        "alarm_active": false,
+        "has_active_alarm": false
+    }
+]
 ```
 
 ## SSH Upload (Optional)
